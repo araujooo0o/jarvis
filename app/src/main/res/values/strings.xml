@@ -244,4 +244,6 @@
     <string name="steps_load_failed">Couldn’t load the recorded steps.</string>
     <string name="no_steps">No steps were recorded for this task.</string>
     <string name="step_of">Step %1$d of %2$d\n\n%3$s</string>
+    <string name="lang_es">Español · Google</string>
+    <string name="lang_es_hint">Uses Google speech recognition and speaks Spanish with the phone\'s voice or a cloud voice.</string>
 </resources>

@@ -12,6 +12,9 @@ object TaskRouting {
         "what", "whats", "who", "whos", "why", "how", "when", "where", "which", "whose", "is", "are", "was", "were",
         "do", "does", "did", "can", "could", "should", "would", "will", "tell", "explain", "define", "describe",
         "calculate", "translate", "summarize", "summarise", "write", "hello", "hi", "thanks", "thank", "good",
+        "qué", "que", "quién", "quien", "cómo", "como", "cuándo", "cuando", "cuánto", "cuanto", "dónde", "donde",
+        "cuál", "cual", "explica", "explícame", "dime", "cuéntame", "define", "traduce", "resume", "escribe", "hola",
+        "gracias", "buenos", "buenas", "por",
         "kya", "kaun", "kyun", "kyon", "kaise", "kab", "kahan", "kitna", "kitne", "kitni", "batao", "samjhao",
     )
 
@@ -24,6 +27,9 @@ object TaskRouting {
         "videos", "song", "songs", "music", "download", "downloads", "install", "tap", "click", "scroll", "type",
         "phone", "volume", "brightness", "flashlight", "torch", "battery", "storage",
         // Current information is looked up on the phone (a search), not guessed by the chat model.
+        "pantalla", "notificación", "notificaciones", "mensaje", "mensajes", "aplicación", "ajustes", "llama",
+        "llamada", "contacto", "correo", "foto", "fotos", "cámara", "alarma", "recordatorio", "calendario", "abre",
+        "abrir", "reproduce", "envía", "enviar", "manda", "pon", "música", "volumen", "brillo", "linterna", "batería",
         "weather", "news", "score", "traffic", "price", "stock",
     )
 
@@ -33,7 +39,8 @@ object TaskRouting {
 
     /** True when [text] is a question or chat that needs nothing done on the phone. */
     fun isConversation(text: String): Boolean {
-        val words = Lexicon.clean(text).split(' ').filter { it.isNotEmpty() }
+        // Lexicon leaves accents decomposed; recompose them so "qué" matches the list.
+        val words = java.text.Normalizer.normalize(Lexicon.clean(text), java.text.Normalizer.Form.NFC).split(' ').filter { it.isNotEmpty() }
         if (words.isEmpty()) return false
         if (words.any(::mentionsPhone)) return false
         return words.first() in OPENERS

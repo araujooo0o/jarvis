@@ -16,6 +16,7 @@ import com.anthropic.models.messages.StopReason
 import com.anthropic.models.messages.TextBlockParam
 import com.anthropic.models.messages.Tool
 import com.anthropic.models.messages.ToolResultBlockParam
+import com.anthropic.models.messages.WebSearchTool20250305
 import com.jarvis.assistant.ProviderConfig
 import org.json.JSONObject
 import kotlin.jvm.optionals.getOrNull
@@ -87,7 +88,7 @@ internal class AnthropicSession(
         if (userText != null) blocks += ContentBlockParam.ofText(TextBlockParam.builder().text(userText).build())
         history += MessageParam.builder().role(MessageParam.Role.USER).contentOfBlockParams(blocks).build()
 
-        val params = MessageCreateParams.builder()
+        fun params() = MessageCreateParams.builder()
             .model(config.model)
             .maxTokens(16000L)
             .system(system)
@@ -96,6 +97,8 @@ internal class AnthropicSession(
             .cacheControl(CacheControlEphemeral.builder().build())
             .apply {
                 tools.forEach { addTool(it) }
+                // Conversation mode has no phone tools: let Claude search the web (run by Anthropic, billed per search).
+                if (tools.isEmpty()) addTool(WebSearchTool20250305.builder().maxUses(3L).build())
                 if (config.effort.isNotBlank()) {
                     outputConfig(OutputConfig.builder().effort(OutputConfig.Effort.of(config.effort)).build())
                 }
@@ -108,8 +111,16 @@ internal class AnthropicSession(
             }
             .build()
 
-        val response = client.messages().create(params)
+        var response = client.messages().create(params())
         history += response.toParam()
+        val content = response.content().toMutableList()
+        // A long web search can pause the turn; sending the history back lets Claude continue it.
+        var resumes = 0
+        while (response.stopReason().getOrNull() == StopReason.PAUSE_TURN && resumes++ < 3) {
+            response = client.messages().create(params())
+            history += response.toParam()
+            content += response.content()
+        }
 
         if (response.stopReason().getOrNull() == StopReason.REFUSAL) {
             val why = response.stopDetails().getOrNull()?.explanation()?.getOrNull()
@@ -118,7 +129,7 @@ internal class AnthropicSession(
 
         val text = StringBuilder()
         val calls = mutableListOf<ToolCall>()
-        for (block in response.content()) {
+        for (block in content) {
             block.text().getOrNull()?.let { text.append(it.text()) }
             block.toolUse().getOrNull()?.let { use ->
                 val input = runCatching { JSONObject(use._input().convert(Map::class.java) ?: emptyMap<Any, Any>()) }.getOrElse { JSONObject() }

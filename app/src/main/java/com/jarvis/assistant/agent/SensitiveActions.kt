@@ -10,12 +10,15 @@ object SensitiveActions {
         (editable && !needsConfirmation(label)) || label.trim().lowercase() in navigationLabels
 
     private val SENSITIVE = Regex(
-        """^\s*(send|call|dial|post|tweet|publish|share|reply|pay|transfer|place order|buy now|confirm payment|delete|submit)\b""",
+        """^\s*(send|call|dial|post|tweet|publish|share|reply|pay|transfer|place order|buy now|confirm payment|delete|submit|voice call|video call|uninstall|""" +
+            """enviar|llamar|llamada de voz|videollamada|publicar|compartir|responder|pagar|transferir|comprar|""" +
+            """realizar pedido|hacer pedido|confirmar pago|confirmar compra|eliminar|borrar|desinstalar)\b""",
         RegexOption.IGNORE_CASE,
     )
     private val affirmative = setOf("yes", "yeah", "yep", "yup", "sure", "ok", "okay", "confirm", "confirmed",
         "go ahead", "yes go ahead", "yeah go ahead", "do it", "send it", "ok send it", "haan", "han", "ha",
-        "theek hai", "thik hai", "kar do", "bhej do", "हाँ", "हां", "ठीक है", "कर दो", "भेज दो", "हां कर दो")
+        "sí", "si", "sí envíalo", "sí envíala", "sí hazlo", "sí claro", "claro que sí", "adelante", "confirmo",
+        "confirmado", "hazlo", "envíalo", "de acuerdo", "theek hai", "thik hai", "kar do", "bhej do", "हाँ", "हां", "ठीक है", "कर दो", "भेज दो", "हां कर दो")
 
     /** True for a search box (by its id, hint or label), where Enter only searches. */
     fun isSearchField(node: android.view.accessibility.AccessibilityNodeInfo): Boolean {
@@ -33,6 +36,6 @@ object SensitiveActions {
 
     /** True only for a clear yes. Anything unclear, or containing a no, counts as "not confirmed". */
     fun isYes(answer: String?): Boolean {
-        return answer?.trim()?.trimEnd('.', '!', '?')?.lowercase()?.replace(Regex("\\s+"), " ") in affirmative
+        return answer?.trim()?.trimEnd('.', '!', '?')?.trimStart('¡', '¿')?.lowercase()?.replace(",", "")?.replace(Regex("\\s+"), " ") in affirmative
     }
 }

@@ -35,7 +35,8 @@ class Speaker(context: Context, private val offlineOnly: Boolean = false) {
 
     val usingKokoro get() = settings.voiceEngine == "kokoro" && kokoroReady
 
-    private val kokoroReady get() = Kokoro.isInstalled(app) && !Kokoro.failed
+    // The bundled Kokoro model only speaks English, so Spanish uses a cloud voice or Android's voice.
+    private val kokoroReady get() = settings.speechLanguage != "es" && Kokoro.isInstalled(app) && !Kokoro.failed
 
     /** The cloud voice's settings, or null if a cloud voice isn't selected or has no key yet. */
     private fun cloudConfig() = CLOUD_VOICES.firstOrNull { it.id == settings.voiceEngine }?.let { preset ->
@@ -56,6 +57,7 @@ class Speaker(context: Context, private val offlineOnly: Boolean = false) {
                 speakingWithKokoro = true
                 Kokoro.speak(app, text, settings.kokoroSpeaker, settings.voiceSpeed, onDone)
             }
+            else if (settings.speechLanguage == "es") speakWithSystem(text, onDone)
             else android.os.Handler(android.os.Looper.getMainLooper()).post(onDone)
         } else if (settings.aiMode == AiMode.OFFLINE) {
             // No cloud voice offline, but never silence either: Kokoro, or Android's own voice when Kokoro can't speak.
@@ -88,8 +90,8 @@ class Speaker(context: Context, private val offlineOnly: Boolean = false) {
         speakingWithKokoro = false
         speakingWithSystem = true
         measurable = false
-        // Replies are in English, so read them with an English voice whatever the phone's language is.
-        system.locale = java.util.Locale.forLanguageTag(ReplyLanguage.englishTag())
+        // Read replies with a voice for their language, whatever the phone's language is.
+        system.locale = java.util.Locale.forLanguageTag(ReplyLanguage.voiceTag(settings.speechLanguage))
         system.speak(text, onDone)
     }
 
